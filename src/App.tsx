@@ -3,8 +3,11 @@ import confetti from 'canvas-confetti';
 import {
   Award,
   BookOpen,
+  Clock,
   Crosshair,
   Flame,
+  GraduationCap,
+  Infinity as InfinityIcon,
   Layers,
   Play,
   Shield,
@@ -92,12 +95,19 @@ export function App() {
     window.setTimeout(() => setAwardToast(null), 4200);
   }, []);
 
-  // Launch any of the 5 game modes
+  // Launch any of the 6 game modes (including Untimed Train & Master)
   const launchMatch = useCallback(
     (opts: { mode: GameMode; topicId: TopicId; title: string; opponent?: OpponentProfile }) => {
       quizSound.playTap();
       const seenIds = new Set(stats.uniqueQuestionsSeen);
-      const count = opts.mode === 'blitz' ? 30 : opts.mode === 'topic' ? 8 : 7;
+      const count =
+        opts.mode === 'blitz'
+          ? 30
+          : opts.mode === 'train'
+          ? 12
+          : opts.mode === 'topic'
+          ? 8
+          : 7;
       const maxDifficulty: 1 | 2 | 3 =
         opts.opponent && opts.opponent.bossOrder <= 2 ? 2 : 3;
 
@@ -303,6 +313,8 @@ export function App() {
           opponent={activeMatch.opponent}
           playerName={stats.playerName}
           playerAvatar={stats.playerAvatar}
+          initialTimerEnabled={stats.timerEnabled}
+          timerSeconds={stats.timerSeconds}
           onAnswerRecorded={handleAnswerRecorded}
           onMatchFinished={handleMatchFinished}
           onRematch={() =>
@@ -337,8 +349,56 @@ export function App() {
                   Autonomous Networks Arena
                 </h1>
                 <p style={{ fontSize: '0.86rem', color: '#cbd5e1', marginTop: '6px', lineHeight: 1.5 }}>
-                  Race timed AI opponents, master every concept visually with instant diagrams, analogies & real telecom examples, and climb from <strong>L0 Bronze</strong> to <strong>Rank #1 Grandmaster L5</strong>!
+                  Race AI opponents or train calmly at your own pace—every question includes visual diagrams, worked tutorials, analogies &amp; real telecom examples!
                 </p>
+
+                {/* TIMER PACE CONTROL BAR */}
+                <div
+                  style={{
+                    marginTop: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '13px',
+                    background: 'rgba(7,11,24,0.72)',
+                    border: '1px solid rgba(56,189,248,0.28)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                  }}
+                >
+                  <div className="font-mono" style={{ fontSize: '0.72rem', color: '#7dd3fc', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Clock size={13} /> QUESTION TIMER:
+                  </div>
+                  <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => {
+                        quizSound.playTap();
+                        setStats((p) => ({ ...p, timerEnabled: false }));
+                      }}
+                      className={`btn font-mono ${!stats.timerEnabled ? 'btn-emerald' : 'btn-ghost'}`}
+                      style={{ padding: '4px 9px', fontSize: '0.72rem' }}
+                    >
+                      <InfinityIcon size={12} /> OFF (No Timer)
+                    </button>
+                    {([15, 30, 45, 60] as const).map((sec) => {
+                      const active = stats.timerEnabled && stats.timerSeconds === sec;
+                      return (
+                        <button
+                          key={sec}
+                          onClick={() => {
+                            quizSound.playTap();
+                            setStats((p) => ({ ...p, timerEnabled: true, timerSeconds: sec }));
+                          }}
+                          className={`btn font-mono ${active ? 'btn-primary' : 'btn-ghost'}`}
+                          style={{ padding: '4px 9px', fontSize: '0.72rem' }}
+                        >
+                          {sec}s
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 {/* Opponent Picker Strip */}
                 <div style={{ marginTop: '14px', marginBottom: '14px' }}>
@@ -410,12 +470,40 @@ export function App() {
                   className="btn btn-primary"
                   style={{ width: '100%', padding: '12px', fontSize: '0.98rem' }}
                 >
-                  <Swords size={18} /> Start 7-Round Timed Duel vs {selectedOpponent.name}
+                  <Swords size={18} /> Start 7-Round Duel vs {selectedOpponent.name} ({stats.timerEnabled ? `${stats.timerSeconds}s/Q` : 'Untimed'})
                 </button>
               </section>
 
-              {/* 3 High-Energy Secondary Game Modes */}
-              <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(245px, 1fr))', gap: '11px' }}>
+              {/* 4 High-Energy & Untimed Mastery Modes */}
+              <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '11px' }}>
+                {/* Mode 1B: Untimed Train & Master Mode! */}
+                <div className="card" style={{ padding: '15px', borderColor: 'rgba(34,211,238,0.45)', background: 'linear-gradient(155deg, rgba(14,165,233,0.12), rgba(15,23,42,0.9))' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <span className="font-mono" style={{ fontSize: '0.7rem', color: '#67e8f9', fontWeight: 700 }}>
+                      <InfinityIcon size={12} style={{ display: 'inline' }} /> NO TIMER · STUDY PACE
+                    </span>
+                    <span className="font-mono" style={{ fontSize: '0.7rem', color: '#34d399' }}>
+                      12 Qs + Tutorials
+                    </span>
+                  </div>
+                  <h3 className="font-display" style={{ fontSize: '1.12rem', fontWeight: 800 }}>Train &amp; Master</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '4px 0 12px', lineHeight: 1.45 }}>
+                    Zero time pressure! Read deeply, open worked visual tutorials on any question &amp; master all 10 specs.
+                  </p>
+                  <button
+                    onClick={() =>
+                      launchMatch({
+                        mode: 'train',
+                        topicId: 'all',
+                        title: 'TRAIN & MASTER (UNTIMED)',
+                      })
+                    }
+                    className="btn btn-emerald"
+                    style={{ width: '100%' }}
+                  >
+                    <GraduationCap size={16} /> Start Untimed Training
+                  </button>
+                </div>
                 {/* Mode 2: 60s Speed Blitz */}
                 <div className="card" style={{ padding: '15px', borderColor: 'rgba(245,158,11,0.38)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -581,26 +669,39 @@ export function App() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px' }}>
                         <button
                           onClick={() => setTutorialTopic(t)}
                           className="btn btn-ghost"
-                          style={{ fontSize: '0.78rem', padding: '8px' }}
+                          style={{ fontSize: '0.75rem', padding: '7px 6px' }}
                         >
-                          <BookOpen size={14} color={t.accent} /> Tutorial
+                          <BookOpen size={13} color={t.accent} /> Tutorial
+                        </button>
+                        <button
+                          onClick={() =>
+                            launchMatch({
+                              mode: 'train',
+                              topicId: t.id,
+                              title: `TRAIN: ${t.shortName.toUpperCase()}`,
+                            })
+                          }
+                          className="btn btn-emerald"
+                          style={{ fontSize: '0.75rem', padding: '7px 6px' }}
+                        >
+                          <InfinityIcon size={13} /> Train
                         </button>
                         <button
                           onClick={() =>
                             launchMatch({
                               mode: 'topic',
                               topicId: t.id,
-                              title: `TOPIC DRILL: ${t.shortName.toUpperCase()}`,
+                              title: `DRILL: ${t.shortName.toUpperCase()}`,
                             })
                           }
                           className="btn btn-primary"
-                          style={{ fontSize: '0.78rem', padding: '8px' }}
+                          style={{ fontSize: '0.75rem', padding: '7px 6px' }}
                         >
-                          <Play size={14} /> Play Drill
+                          <Play size={13} /> Drill
                         </button>
                       </div>
                     </div>
@@ -678,19 +779,32 @@ export function App() {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() =>
-                          launchMatch({
-                            mode: 'boss',
-                            topicId: boss.specialtyTopic,
-                            title: `BOSS #${boss.bossOrder}: ${boss.name.toUpperCase()}`,
-                            opponent: boss,
-                          })
-                        }
-                        className={`btn ${beaten ? 'btn-emerald' : 'btn-primary'}`}
-                      >
-                        <Swords size={15} /> {beaten ? 'Rematch Boss' : 'Challenge Boss'}
-                      </button>
+                      <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+                        <button
+                          onClick={() => {
+                            const specTopic =
+                              TOPICS.find((t) => t.id === boss.specialtyTopic) ?? TOPICS[0];
+                            setTutorialTopic(specTopic);
+                          }}
+                          className="btn btn-ghost"
+                          style={{ padding: '8px 10px', fontSize: '0.78rem' }}
+                        >
+                          <BookOpen size={14} color={boss.color} /> Study Guide
+                        </button>
+                        <button
+                          onClick={() =>
+                            launchMatch({
+                              mode: 'boss',
+                              topicId: boss.specialtyTopic,
+                              title: `BOSS #${boss.bossOrder}: ${boss.name.toUpperCase()}`,
+                              opponent: boss,
+                            })
+                          }
+                          className={`btn ${beaten ? 'btn-emerald' : 'btn-primary'}`}
+                        >
+                          <Swords size={15} /> {beaten ? 'Rematch Boss' : 'Challenge Boss'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -740,11 +854,18 @@ export function App() {
         <TutorialModal
           topic={tutorialTopic}
           questionCount={bankStats.byTopic[tutorialTopic.id] ?? 0}
+          onStartTrain={(topicId) =>
+            launchMatch({
+              mode: 'train',
+              topicId,
+              title: `TRAIN: ${tutorialTopic.shortName.toUpperCase()}`,
+            })
+          }
           onStartQuiz={(topicId) =>
             launchMatch({
               mode: 'topic',
               topicId,
-              title: `TOPIC DRILL: ${tutorialTopic.shortName.toUpperCase()}`,
+              title: `DRILL: ${tutorialTopic.shortName.toUpperCase()}`,
             })
           }
           onClose={() => setTutorialTopic(null)}

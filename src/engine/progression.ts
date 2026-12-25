@@ -26,6 +26,8 @@ export function createInitialStats(): PlayerStats {
     topicCorrect: {},
     topicAttempts: {},
     soundMuted: false,
+    timerEnabled: true,
+    timerSeconds: 30,
   };
 }
 

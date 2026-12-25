@@ -28,6 +28,7 @@ export type GameMode =
   | 'duel'
   | 'blitz'
   | 'topic'
+  | 'train'
   | 'sniper'
   | 'boss';
 
@@ -75,6 +76,12 @@ export interface QuizQuestion {
   memoryHook: string;
 }
 
+export interface TopicExample {
+  title: string;
+  scenario: string;
+  takeaway: string;
+}
+
 export interface TopicInfo {
   id: Exclude<TopicId, 'all'>;
   name: string;
@@ -88,6 +95,7 @@ export interface TopicInfo {
   tutorialBullets: string[];
   tutorialDiagram: VisualDiagramType;
   tutorialAnalogy: string;
+  tutorialExamples: TopicExample[];
 }
 
 export interface OpponentProfile {
@@ -158,4 +166,6 @@ export interface PlayerStats {
   topicCorrect: Record<string, number>;
   topicAttempts: Record<string, number>;
   soundMuted: boolean;
+  timerEnabled: boolean;
+  timerSeconds: 15 | 30 | 45 | 60;
 }

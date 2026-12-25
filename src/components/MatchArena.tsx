@@ -8,9 +8,13 @@ import {
   Clock,
   Cpu,
   Flame,
+  Infinity as InfinityIcon,
   Lightbulb,
+  Pause,
+  Play,
   RotateCcw,
   Sparkles,
+  Square,
   Trophy,
   XCircle,
   Zap,
@@ -20,7 +24,9 @@ import type {
   OpponentProfile,
   QuizQuestion,
 } from '../types/quiz';
+import { TOPICS } from '../data/topicsAndRivals';
 import { VisualDiagram } from './VisualDiagram';
+import { TutorialModal } from './TutorialModal';
 import { quizSound } from '../engine/sound';
 
 export interface MatchSummary {
@@ -43,13 +49,14 @@ interface MatchArenaProps {
   opponent?: OpponentProfile;
   playerName: string;
   playerAvatar: string;
+  initialTimerEnabled: boolean;
+  timerSeconds: number;
   onAnswerRecorded: (q: QuizQuestion, correct: boolean, elapsedMs: number) => void;
   onMatchFinished: (summary: MatchSummary) => void;
   onRematch: () => void;
   onExit: () => void;
 }
 
-const QUESTION_TIME_SEC = 15;
 const BLITZ_TIME_SEC = 60;
 
 export const MatchArena: React.FC<MatchArenaProps> = ({
@@ -59,6 +66,8 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
   opponent,
   playerName,
   playerAvatar,
+  initialTimerEnabled,
+  timerSeconds,
   onAnswerRecorded,
   onMatchFinished,
   onRematch,
@@ -66,14 +75,21 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
 }) => {
   const isDuel = mode === 'duel' || mode === 'boss';
   const isBlitz = mode === 'blitz';
-  const totalRounds = isBlitz ? questions.length : questions.length;
+  const isTrain = mode === 'train';
+  const totalRounds = questions.length;
+  const roundMaxSec = isBlitz ? BLITZ_TIME_SEC : timerSeconds;
 
   const [roundIdx, setRoundIdx] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(isBlitz ? BLITZ_TIME_SEC : QUESTION_TIME_SEC);
+  const [timerActive, setTimerActive] = useState<boolean>(
+    isTrain ? false : isBlitz ? true : initialTimerEnabled
+  );
+  const [timerPaused, setTimerPaused] = useState<boolean>(false);
+  const [timeLeft, setTimeLeft] = useState<number>(roundMaxSec);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
 
   // Scores & Streaks
   const [playerScore, setPlayerScore] = useState(0);
@@ -93,6 +109,9 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
 
   const currentQ = questions[roundIdx];
   const isFinalDouble = isDuel && roundIdx === totalRounds - 1;
+  const currentTopic = currentQ
+    ? TOPICS.find((t) => t.id === currentQ.topicId) ?? TOPICS[0]
+    : TOPICS[0];
 
   // Plan AI opponent behavior each round
   useEffect(() => {
@@ -105,11 +124,17 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
       setOppDelta(0);
       const isRight = Math.random() < opponent.accuracy;
       const jitter = (Math.random() - 0.5) * 2.6;
-      const delaySec = Math.max(1.8, Math.min(QUESTION_TIME_SEC - 1.5, opponent.avgTimeSec + jitter));
-      const speedBonus = Math.round(((QUESTION_TIME_SEC - delaySec) / QUESTION_TIME_SEC) * 100);
+      const effectiveCap = Math.max(8, roundMaxSec - 2);
+      const delaySec = Math.max(2.0, Math.min(effectiveCap, opponent.avgTimeSec + jitter));
+      const speedBonus = timerActive
+        ? Math.round(((roundMaxSec - Math.min(roundMaxSec, delaySec)) / roundMaxSec) * 100)
+        : 45;
       const mult = roundIdx === totalRounds - 1 ? 2 : 1;
       const pts = isRight ? (100 + speedBonus) * mult : 0;
       oppWillScoreRef.current = { pts, delayMs: delaySec * 1000 };
+
+      // If timer is OFF (untimed mode), wait until player answers so there is zero rush pressure!
+      if (!timerActive) return;
 
       const timer = window.setTimeout(() => {
         setOppStatus('answered');
@@ -120,7 +145,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
 
       return () => window.clearTimeout(timer);
     }
-  }, [roundIdx, currentQ, isDuel, opponent, summary, totalRounds]);
+  }, [roundIdx, currentQ, isDuel, opponent, summary, totalRounds, roundMaxSec, timerActive]);
 
   // Finish match helper
   const finishMatch = useCallback(
@@ -161,9 +186,9 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
     [isDuel, mode, opponent, onMatchFinished]
   );
 
-  // Per-question countdown (Duel / Topic / Sniper / Boss) OR Global 60s clock (Blitz)
+  // Per-question countdown OR Global 60s Blitz clock — respects timerActive, timerPaused, AND showTutorial!
   useEffect(() => {
-    if (summary || !currentQ) return;
+    if (summary || !currentQ || !timerActive || timerPaused || showTutorial) return;
     if (!isBlitz && answered) return;
 
     const id = window.setInterval(() => {
@@ -177,14 +202,13 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           if (isBlitz) {
             finishMatch(playerScore, 0, correctCount, answeredTotal);
           } else {
-            // Question timed out
             setAnswered(true);
             setTimedOut(true);
             setStreak(0);
             setLastPoints(0);
             setAnsweredTotal((a) => a + 1);
             quizSound.playWrong();
-            onAnswerRecorded(currentQ, false, QUESTION_TIME_SEC * 1000);
+            onAnswerRecorded(currentQ, false, roundMaxSec * 1000);
           }
           return 0;
         }
@@ -196,6 +220,9 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
   }, [
     summary,
     currentQ,
+    timerActive,
+    timerPaused,
+    showTutorial,
     isBlitz,
     answered,
     finishMatch,
@@ -203,6 +230,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
     correctCount,
     answeredTotal,
     onAnswerRecorded,
+    roundMaxSec,
   ]);
 
   const handleSelectOption = (idx: number) => {
@@ -223,8 +251,9 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
     if (correct) {
       nextStreak = streak + 1;
       nextCorrect = correctCount + 1;
-      const secLeft = isBlitz ? Math.min(12, timeLeft) : timeLeft;
-      const speedBonus = Math.round((secLeft / QUESTION_TIME_SEC) * 100);
+      const speedBonus = timerActive
+        ? Math.round((Math.min(roundMaxSec, timeLeft) / roundMaxSec) * 100)
+        : 50; // Fair flat mastery bonus when studying untimed!
       const streakBonus = Math.min(nextStreak - 1, 5) * 15;
       const mult = isFinalDouble ? 2 : 1;
       pts = (100 + speedBonus + streakBonus) * mult;
@@ -235,8 +264,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
       setLastPoints(pts);
       quizSound.playCorrect(nextStreak);
 
-      // In Blitz mode, every 3-streak adds +3s time bonus!
-      if (isBlitz && nextStreak % 3 === 0) {
+      if (isBlitz && timerActive && nextStreak % 3 === 0) {
         setTimeLeft((t) => Math.min(BLITZ_TIME_SEC, t + 3));
       }
     } else {
@@ -245,7 +273,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
       quizSound.playWrong();
     }
 
-    // If opponent hasn't answered yet in Duel, resolve their score immediately on round end
+    // Resolve opponent score for this round if not already locked
     if (isDuel && opponent && oppStatus === 'thinking') {
       const oPts = oppWillScoreRef.current.pts;
       setOppStatus('answered');
@@ -266,7 +294,21 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
     setAnswered(false);
     setTimedOut(false);
     setLastPoints(0);
-    if (!isBlitz) setTimeLeft(QUESTION_TIME_SEC);
+    setTimerPaused(false);
+    if (!isBlitz) setTimeLeft(roundMaxSec);
+  };
+
+  const handleStopTimerCompletely = () => {
+    quizSound.playTap();
+    setTimerActive(false);
+    setTimerPaused(false);
+  };
+
+  const handleResumeTimerMode = () => {
+    quizSound.playTap();
+    setTimerActive(true);
+    setTimerPaused(false);
+    if (timeLeft <= 0) setTimeLeft(roundMaxSec);
   };
 
   // ==================== MATCH SUMMARY PODIUM ====================
@@ -299,6 +341,8 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
               : summary.draw
               ? 'DEAD HEAT DRAW!'
               : 'TOUGH DEFEAT — LEARN & STRIKE BACK!'
+            : isTrain
+            ? 'UNTIMED TRAINING COMPLETE!'
             : 'SESSION COMPLETE!'}
         </div>
 
@@ -360,7 +404,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           </div>
           <div style={{ background: 'rgba(15,23,42,0.75)', padding: '10px', borderRadius: '12px' }}>
             <div className="font-mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#c084fc' }}>
-              {summary.flawless ? '7/7 💎' : '🔥 XP'}
+              {summary.flawless ? '100% 💎' : '🔥 XP'}
             </div>
             <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{summary.flawless ? 'Flawless!' : 'Mastery Saved'}</div>
           </div>
@@ -381,53 +425,124 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
   if (!currentQ) return null;
 
   const isCorrect = selectedIdx === currentQ.correctIndex;
-  const maxTime = isBlitz ? BLITZ_TIME_SEC : QUESTION_TIME_SEC;
-  const pctTime = Math.max(0, Math.min(100, (timeLeft / maxTime) * 100));
+  const pctTime = timerActive ? Math.max(0, Math.min(100, (timeLeft / roundMaxSec) * 100)) : 100;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      {/* TOP MATCH HEADER */}
+      {/* TOP MATCH HEADER WITH LIVE TIMER PAUSE & STOP CONTROLS */}
       <div className="card" style={{ padding: '12px 14px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
           <button onClick={onExit} className="btn btn-ghost" style={{ padding: '6px 10px', fontSize: '0.78rem' }}>
             <ArrowLeft size={15} /> Quit
           </button>
-          <div style={{ textAlign: 'center' }}>
+
+          <div style={{ textAlign: 'center', flex: '1 1 140px' }}>
             <div className="font-mono" style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 700 }}>
               {title}
             </div>
             <div className="font-mono" style={{ fontSize: '0.74rem', color: isFinalDouble ? '#fde047' : '#cbd5e1', fontWeight: 700 }}>
               {isBlitz
-                ? `Q#${roundIdx + 1} · BLITZ SURVIVAL`
+                ? `Q#${roundIdx + 1} · BLITZ`
                 : `ROUND ${roundIdx + 1} / ${totalRounds}${isFinalDouble ? ' · ⚡ 2× BONUS!' : ''}`}
             </div>
           </div>
-          <div
-            className="font-mono"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '5px 10px',
-              borderRadius: '99px',
-              background: timeLeft <= 4 ? 'rgba(244,63,94,0.22)' : 'rgba(14,165,233,0.16)',
-              border: `1px solid ${timeLeft <= 4 ? '#f43f5e' : '#38bdf8'}`,
-              color: timeLeft <= 4 ? '#fda4af' : '#7dd3fc',
-              fontWeight: 800,
-              fontSize: '0.86rem',
-            }}
-          >
-            <Clock size={14} /> {timeLeft.toFixed(1)}s
+
+          {/* LIVE TIMER DISPLAY + PAUSE / STOP TIMER BUTTONS */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {timerActive ? (
+              <>
+                <div
+                  className="font-mono"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '5px 9px',
+                    borderRadius: '99px',
+                    background: timerPaused
+                      ? 'rgba(245,158,11,0.2)'
+                      : timeLeft <= 4
+                      ? 'rgba(244,63,94,0.22)'
+                      : 'rgba(14,165,233,0.16)',
+                    border: `1px solid ${timerPaused ? '#f59e0b' : timeLeft <= 4 ? '#f43f5e' : '#38bdf8'}`,
+                    color: timerPaused ? '#fde047' : timeLeft <= 4 ? '#fda4af' : '#7dd3fc',
+                    fontWeight: 800,
+                    fontSize: '0.82rem',
+                  }}
+                >
+                  <Clock size={13} /> {timerPaused ? 'PAUSED' : `${timeLeft.toFixed(1)}s`}
+                </div>
+
+                <button
+                  onClick={() => {
+                    quizSound.playTap();
+                    setTimerPaused((p) => !p);
+                  }}
+                  className="btn btn-ghost"
+                  style={{ padding: '5px 8px', fontSize: '0.72rem' }}
+                  title={timerPaused ? 'Resume Countdown' : 'Pause Countdown'}
+                >
+                  {timerPaused ? <Play size={13} color="#34d399" /> : <Pause size={13} color="#fde047" />}
+                </button>
+
+                <button
+                  onClick={handleStopTimerCompletely}
+                  className="btn btn-ghost"
+                  style={{ padding: '5px 9px', fontSize: '0.72rem', color: '#fda4af' }}
+                  title="Stop Timer — Play Untimed"
+                >
+                  <Square size={11} fill="#fda4af" /> Stop Timer
+                </button>
+              </>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span
+                  className="font-mono"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '5px 10px',
+                    borderRadius: '99px',
+                    background: 'rgba(16,185,129,0.18)',
+                    border: '1px solid rgba(16,185,129,0.5)',
+                    color: '#6ee7b7',
+                    fontWeight: 800,
+                    fontSize: '0.76rem',
+                  }}
+                >
+                  <InfinityIcon size={14} /> UNTIMED
+                </span>
+                {!isTrain && (
+                  <button
+                    onClick={handleResumeTimerMode}
+                    className="btn btn-ghost"
+                    style={{ padding: '5px 8px', fontSize: '0.7rem', color: '#7dd3fc' }}
+                    title="Turn Timer Back On"
+                  >
+                    <Clock size={12} /> Timer ON
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Countdown Progress Bar */}
+        {/* Countdown Progress Bar (Emerald steady bar when Untimed) */}
         <div style={{ height: '6px', borderRadius: '99px', background: 'rgba(30,41,59,0.9)', overflow: 'hidden', marginBottom: '10px' }}>
           <div
             style={{
               width: `${pctTime}%`,
               height: '100%',
-              background: timeLeft <= 4 ? '#f43f5e' : isFinalDouble ? '#fde047' : 'linear-gradient(90deg, #22d3ee, #6366f1)',
+              background: !timerActive
+                ? 'linear-gradient(90deg, #059669, #34d399)'
+                : timerPaused
+                ? '#f59e0b'
+                : timeLeft <= 4
+                ? '#f43f5e'
+                : isFinalDouble
+                ? '#fde047'
+                : 'linear-gradient(90deg, #22d3ee, #6366f1)',
               transition: 'width 0.1s linear',
             }}
           />
@@ -478,7 +593,9 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
                     ? oppDelta > 0
                       ? `Locked +${oppDelta}`
                       : 'Missed!'
-                    : 'Thinking...'}
+                    : timerActive
+                    ? 'Thinking...'
+                    : 'Waiting for you'}
                 </div>
               </div>
               <span style={{ fontSize: '1.5rem' }}>{opponent.avatar}</span>
@@ -490,7 +607,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
               SCORE: {playerScore}
             </span>
             <span className="font-mono" style={{ color: '#fb923c', fontWeight: 700 }}>
-              <Flame size={14} style={{ display: 'inline' }} /> Streak: {streak} {isBlitz && '(3-streak = +3s!)'}
+              <Flame size={14} style={{ display: 'inline' }} /> Streak: {streak} {isBlitz && timerActive && '(3-streak = +3s!)'}
             </span>
             <span className="font-mono" style={{ color: '#34d399', fontWeight: 700 }}>
               ✓ {correctCount}/{answeredTotal}
@@ -499,7 +616,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
         )}
       </div>
 
-      {/* QUESTION CARD WITH VISUAL DIAGRAM */}
+      {/* QUESTION CARD WITH VISUAL DIAGRAM + BUILT-IN TUTORIAL & EXAMPLES BUTTON */}
       <div className="card animate-pop" style={{ padding: '16px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -532,15 +649,23 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="font-mono" style={{ fontSize: '0.68rem', color: '#64748b' }}>
-              {currentQ.id}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                quizSound.playTap();
+                setShowTutorial(true);
+              }}
+              className="btn btn-ghost"
+              style={{ padding: '4px 9px', fontSize: '0.72rem', color: '#67e8f9', borderColor: 'rgba(56,189,248,0.4)' }}
+              title="Open Visual Tutorial & Worked Examples (auto-pauses timer!)"
+            >
+              <BookOpen size={12} /> Tutorial &amp; Examples
+            </button>
             {!answered && (
               <button
                 onClick={() => setShowHint((h) => !h)}
                 className="btn btn-ghost"
-                style={{ padding: '3px 8px', fontSize: '0.7rem', color: '#fde047' }}
+                style={{ padding: '4px 9px', fontSize: '0.72rem', color: '#fde047' }}
               >
                 <Lightbulb size={12} /> {showHint ? 'Hide Hint' : 'Hint'}
               </button>
@@ -635,7 +760,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
         </div>
       </div>
 
-      {/* RICH VISUAL EXPLANATION DRAWER AFTER ANSWERING (ESPECIALLY POWERFUL ON WRONG ANSWERS!) */}
+      {/* RICH VISUAL EXPLANATION DRAWER AFTER ANSWERING */}
       {answered && (
         <div
           className="card animate-pop"
@@ -657,17 +782,19 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
               </span>
             </div>
 
-            <button onClick={handleNext} className={`btn ${isCorrect ? 'btn-emerald' : 'btn-primary'}`}>
-              {roundIdx + 1 >= totalRounds ? 'Finish & View Podium' : 'Next Question'} <ArrowRight size={16} />
+            <button
+              onClick={() => setShowTutorial(true)}
+              className="btn btn-ghost"
+              style={{ padding: '6px 10px', fontSize: '0.76rem', color: '#67e8f9' }}
+            >
+              <BookOpen size={14} /> Full Topic Tutorial
             </button>
           </div>
 
-          {/* Highlighted Explanation Text */}
           <p style={{ fontSize: '0.9rem', lineHeight: 1.55, color: '#f1f5f9', marginBottom: '12px' }}>
             <strong style={{ color: '#38bdf8' }}>Why ({currentQ.specRef}):</strong> {currentQ.explanation}
           </p>
 
-          {/* Real-World Example + Everyday Analogy Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px', marginBottom: '10px' }}>
             <div style={{ background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '11px', padding: '10px 12px' }}>
               <div className="font-mono" style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '4px' }}>
@@ -704,12 +831,21 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
             </span>
           </div>
 
-          <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ marginTop: '12px' }}>
             <button onClick={handleNext} className="btn btn-primary" style={{ width: '100%' }}>
-              <Zap size={16} /> {roundIdx + 1 >= totalRounds ? 'See Match Results & Rating →' : 'Continue to Next Question →'}
+              <Zap size={16} /> {roundIdx + 1 >= totalRounds ? 'See Match Results & Rating' : 'Continue to Next Question'} <ArrowRight size={16} />
             </button>
           </div>
         </div>
+      )}
+
+      {/* MID-QUIZ VISUAL TUTORIAL & EXAMPLES MODAL (AUTO-PAUSES TIMER!) */}
+      {showTutorial && (
+        <TutorialModal
+          topic={currentTopic}
+          inMatchMode={true}
+          onClose={() => setShowTutorial(false)}
+        />
       )}
     </div>
   );

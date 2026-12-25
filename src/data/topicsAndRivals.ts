@@ -27,6 +27,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'four-as-spectrum',
     tutorialAnalogy:
       'Think of a modern passenger aircraft: Cruise control is Automatic (fixed rule), wing-stall stick-shaker is Autonomic (instant reflex), full adaptive flight-path AI is Autonomous—yet the Captain/Airline ALWAYS remains legally Accountable!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — 4 A’s in One 5G Network',
+        scenario: 'A cron script backing up router configs at 2 AM is Automatic. A <50ms optical fiber ring switch on signal loss is Autonomic. An AI core predicting stadium traffic and re-optimizing 5G slices from past outcomes is Autonomous.',
+        takeaway: 'Look for LEARNING & SELF-GOVERNING DECISIONS → Autonomous; INVOLUNTARY REFLEX → Autonomic; FIXED RULES → Automatic.',
+      },
+      {
+        title: 'Example 2 — Responsibility vs Accountability',
+        scenario: 'An L4 AI engine reroutes emergency 911 voice traffic during a core outage. It holds Responsibility (R) as a Machine Party in the Decision Maker PartyRole—but the telecom operator’s human operations executive remains legally Accountable (A).',
+        takeaway: 'Humans can delegate R to machines, NEVER legal A!',
+      },
+    ],
   },
   {
     id: 'architecture',
@@ -49,6 +61,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'three-layers-refpoints',
     tutorialAnalogy:
       'Like an international airport: Terminals (Business), Air Traffic Control (Service), and Runways (Resource) work independently via clear radio intents (I1–I3), coordinate with neighboring airports horizontally (F1–F3), and train on flight-simulator AI (K1–K3).',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — Tracing a 5G Slice Across I, F, and K',
+        scenario: 'A Smart Hospital sends a "<10ms eHealth slice" intent to Business over I1. Business sends a Service Intent over I2. Service federates with a partner cloud region over F2 and pushes RAN/Transport intents over I3. Meanwhile, RAN sends telemetry samples to offline K&I and downloads fresh anomaly models over K3.',
+        takeaway: 'I1/I2/I3 = vertical Intent | F1/F2/F3 = horizontal peer Federation | K1/K2/K3 = offline AI training & model delivery.',
+      },
+      {
+        title: 'Example 2 — Mixing L4 RAN with Legacy L1 Optical',
+        scenario: 'IG1251 Principle 07 lets an L4 Service Orchestrator control a legacy L1 Optical Transport domain via an IG1230 Integration Adapter without ripping out legacy hardware.',
+        takeaway: 'Autonomous Networks evolve incrementally across mixed autonomy levels!',
+      },
+    ],
   },
   {
     id: 'loops-ai',
@@ -71,6 +95,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'closed-loop-ring',
     tutorialAnalogy:
       'A thermostat is a simple rule loop. A smart home that predicts a heatwave from weather forecasts, coordinates AC with solar battery storage (Cooperative), learns your comfort habits (Cognitive), and still lets you override the dial (Intervention) is an AN loop!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — 4-Stage A-A-D-E Fault Healing Loop',
+        scenario: 'Metro-East link suffers optical degradation: (1) Awareness compresses 400 SNMP alarms into 1 anomaly; (2) Analysis correlates topology via Knowledge Graph to pinpoint Port 7 optic; (3) Decision selects lowest-latency SRv6 backup path; (4) Execution switches path and verifies SLA restored.',
+        takeaway: 'Closed loops ALWAYS feed execution verification back into Awareness—plus keep a Human Intervention pause hook!',
+      },
+      {
+        title: 'Example 2 — Federated Learning & Chaos Monkeys',
+        scenario: 'Five regional telco clouds train a shared anomaly model via Federated Learning without ever exporting private subscriber data. Before production launch, engineers unleash Chaos Monkeys (IG1218 §5.2) to inject random faults and prove SLAs survive.',
+        takeaway: 'Federated Learning preserves privacy; Chaos Testing proves autonomous resilience before go-live.',
+      },
+    ],
   },
   {
     id: 'evaluation',
@@ -93,6 +129,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'method2-barrel',
     tutorialAnalogy:
       'Scoring Method 2 is the "Wooden Barrel Principle": a barrel only holds water up to its SHORTEST plank (L_base), plus partial credit (L_extra) for taller planks ready for the next tier!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — Worked IG1252 Table 5-19 Scoring Method 2 Math',
+        scenario: 'In IP Fault Management (NE Unreachable): 7 tasks totaling 85% weight already pass L3 (A1 10%, B1 20%, B2 15%, C1 10%, C2 10%, E1 10%, E2 10%), but Decision D1 (15% weight) only meets L2! Step 1: Lowest task = L2 → L_base = 2. Step 2: Sum weights of tasks ≥ L3 → L_extra = 0.85. Step 3: L_scenario = 2 + 0.85 = 2.85!',
+        takeaway: 'Even though Method 1 weighted average looks like ~3.50, Method 2 (2.85) exposes D1 as the exact bottleneck to upgrade!',
+      },
+      {
+        title: 'Example 2 — DIKW Cognitive Progression in Fault Ops',
+        scenario: 'Raw traps = Data (L0 Know Nothing) → "Link 7 down" = Information (L1–2 Know What) → Automated reroute playbook = Knowledge (L3 Know How) → Predicting degradation before outage = Wisdom (L4 Know Why).',
+        takeaway: 'Every jump up DIKW reduces manual human intervention.',
+      },
+    ],
   },
   {
     id: 'intent-core',
@@ -115,6 +163,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'intent-diddo',
     tutorialAnalogy:
       'Imperative Policy is giving a taxi driver turn-by-turn directions ("turn left at Oak St"). Declarative Intent is saying "Get me to the airport before 5pm safely and under $40"—the driver (Handler) adapts to traffic dynamically!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — Full 5-Phase DIDDO Walk-Through',
+        scenario: '(1) Detection: Service Owner sees stadium crowd forecast; (2) Investigation: Queries Registry & checks RAN spectrum feasibility; (3) Definition: Builds declarative Intent (throughput > 1Gbps); (4) Distribution: Sends to RAN Handler who Accepts; (5) Operation: RAN maintains SLA & pushes mirrored reports back into Detection!',
+        takeaway: 'Never skip Investigation (Feasibility)—and remember Handlers can REJECT an intent, NEVER edit it!',
+      },
+      {
+        title: 'Example 2 — Resolving an Explicit Contradiction',
+        scenario: 'Intent A (Regulator): "Encrypt 100% of backhaul links." Intent B (Cost Optimizer): "Disable encryption on Link 4 to save CPU." The Handler honors mandatory Regulatory Intent A and sends an explainable non-compliance report back to Intent B’s Owner.',
+        takeaway: 'Machines lack common sense—encode regulatory, safety, and priority constraints explicitly!',
+      },
+    ],
   },
   {
     id: 'ontology-tio',
@@ -137,6 +197,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'tio-federation',
     tutorialAnalogy:
       'Model Federation is like LEGO bricks: the Intent Common Model (`icm:`) is the universal stud pattern EVERY kit must support, while 3GPP or Cloud teams build specialized Extension kits that snap right on!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — Reading Real TIO v3.6.0 TURTLE Syntax',
+        scenario: '`ex:SliceIntent a icm:Intent ; icm:hasExpectation ex:ExpDelivery , ex:ExpLatency ; icm:hasContext ex:HolidayNote .` Notice: `a` = rdf:type, `;` lists multiple predicates for `ex:SliceIntent`, `,` lists multiple objects (`ExpDelivery`, `ExpLatency`) for `icm:hasExpectation`, and `.` ends the statement!',
+        takeaway: '`icm:Intent` has NO subclasses. Expectations are BINDING; `ex:HolidayNote` Context is NON-BINDING and never causes violation!',
+      },
+      {
+        title: 'Example 2 — Linking Legacy Non-RDF Systems via Constructed IRI',
+        scenario: 'To point an RDF Intent at a legacy UML/YANG catalog item: combine Admin Domain (`https://operator.com/`) + System Address (`NorthernChina/ServiceCatalog/`) + Local Distinguished Name (`Services/ExampleService0001`).',
+        takeaway: 'Constructed IRIs give non-RDF catalog assets globally unique semantic identities!',
+      },
+    ],
   },
   {
     id: 'reporting-registry',
@@ -159,6 +231,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'report-mirror',
     tutorialAnalogy:
       'The Intent Manager Registry is like an App Store / Service Directory of specialist contractors (Capability Profiles), and an Intent Report is a line-by-line inspection checklist mirroring every promise in the contract—with pass/fail AND photos (`met:`) explaining any issue!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — Reading a Mirrored TR290B Intent Report',
+        scenario: '`ex:IR42 a icm:IntentReport ; icm:about ex:RANIntent ; icm:reportSequenceNumber 42 ; icm:result false ; icm:reason [ rdf:label "PRB Congestion >95%" ] ; met:observation [ met:metric ex:LatencyMs ; quan:value 24.8 ] .`',
+        takeaway: '`icm:about` links to the intent, `icm:result false` flags non-compliance, `icm:reason` explains WHY, and `met:` gives the actual measured 24.8ms reading!',
+      },
+      {
+        title: 'Example 2 — Dynamic Registry Discovery in Action',
+        scenario: 'A Service Owner needing a 5G RAN slice queries the Intent Manager Registry for `Scope=5G-RAN` + `Format=TURTLE` + `Models=icm:v3.6.0 + 3gpp-ran`. It dynamically matches `IMF-RAN-West` with zero hard-coded IPs!',
+        takeaway: 'Remember the 6 Capability Profile fields: Address · Scope · Role · Notation · Procedures · Models (ASRNPM).',
+      },
+    ],
   },
   {
     id: 'e2e-mastery',
@@ -180,6 +264,18 @@ export const TOPICS: TopicInfo[] = [
     tutorialDiagram: 'three-layers-refpoints',
     tutorialAnalogy:
       'All 10 TM Forum specs form one symphony orchestra: IG1218 is the audience experience, IG1251 is the stage seating (I/F/K), IG1252 is the judge’s scorecard, IG1253/TR292 is the sheet music (RDF Intent), and TR290B is the live acoustics feedback!',
+    tutorialExamples: [
+      {
+        title: 'Example 1 — Full E2E Smart Hospital Remote Surgery Flow',
+        scenario: 'Hospital submits TIO Intent over I1 (TMF921) → Business IMF (Handler on I1, Owner on I2) checks Registry & sends Service Intent over I2 → Service IMF splits RAN/Transport intents over I3 + partner Edge Cloud over F2 → Cognitive Resource Loops (K3 AI) self-heal fiber cut → Mirrored `icm:IntentReport` confirms `icm:result true` back up I3→I2→I1!',
+        takeaway: 'All 10 TM Forum specs interlock cleanly into ONE end-to-end closed loop!',
+      },
+      {
+        title: 'Example 2 — 10-Second Spec Quick Reference',
+        scenario: 'Need Zero-X/Self-X? IG1218. Need 4 A’s/Closed Loops/AI? IG1230. Need 9 Ref Points I/F/K? IG1251. Need L0–L5 & L_base+L_extra? IG1252. Need DIDDO/RACI/RDF? IG1253 & 1253A. Need Registry/Profiles? IG1253D. Need TIO Federation? TR292. Need Mirrored Reports? TR290B. Need Project Blueprint? IG1260!',
+        takeaway: 'Mastering this 10-spec map lets you navigate any real telecom architecture review effortlessly.',
+      },
+    ],
   },
 ];
 
